@@ -1,34 +1,24 @@
-import { useEffect } from "react";
 import { useOBSStore } from "../stores/obsStore";
 import { usePreviewFrameStore } from "../stores/previewFrameStore";
+import { useCameraStore } from "../stores/cameraStore";
+import GraphicsPanel from "../components/GraphicsPanel";
 
 export default function PreviewProgram({
   onOpenSettings,
-  onOpenGraphics,
 }: {
   onOpenSettings: () => void;
-  onOpenGraphics: () => void;
 }) {
   const {
     status,
     scenes,
     previewScene,
-    programScene,
     lastError,
-    connect,
     refreshScenes,
     setPreview,
     take,
-    initStatusListener,
   } = useOBSStore();
-
-  const { previewFrame, programFrame, init } = usePreviewFrameStore();
-
-  useEffect(() => {
-    initStatusListener();
-    init();
-    connect();
-  }, []);
+  const { previewFrame, programFrame } = usePreviewFrameStore();
+  const { sources } = useCameraStore();
 
   const statusColor =
     status === "connected"
@@ -53,12 +43,6 @@ export default function PreviewProgram({
             Refresh
           </button>
           <button
-            onClick={onOpenGraphics}
-            className="text-sm text-neutral-400 hover:text-neutral-100"
-          >
-            Graphics
-          </button>
-          <button
             onClick={onOpenSettings}
             className="text-sm text-neutral-400 hover:text-neutral-100"
           >
@@ -73,7 +57,6 @@ export default function PreviewProgram({
         </div>
       )}
 
-      {/* Live video panes */}
       <div className="grid shrink-0 grid-cols-2 gap-4 border-b border-neutral-800 p-4">
         <div>
           <p className="mb-1 text-xs uppercase tracking-wide text-yellow-500">
@@ -93,7 +76,6 @@ export default function PreviewProgram({
             )}
           </div>
         </div>
-
         <div>
           <p className="mb-1 text-xs uppercase tracking-wide text-red-500">
             Program
@@ -114,13 +96,12 @@ export default function PreviewProgram({
         </div>
       </div>
 
-      {/* Scene picker + Take */}
       <main className="flex flex-1 gap-6 overflow-hidden p-6">
         <section className="flex min-w-0 flex-1 flex-col">
           <h2 className="mb-2 shrink-0 text-sm uppercase tracking-wide text-neutral-500">
             Scenes
           </h2>
-          <div className="grid grid-cols-3 gap-3 overflow-y-auto">
+          <div className="mb-4 grid grid-cols-3 gap-3 overflow-y-auto">
             {scenes.map((scene) => (
               <button
                 key={scene.sceneName}
@@ -135,6 +116,25 @@ export default function PreviewProgram({
               </button>
             ))}
           </div>
+
+          <h2 className="mb-2 shrink-0 text-sm uppercase tracking-wide text-neutral-500">
+            Sources in "{previewScene ?? "—"}"
+          </h2>
+          <div className="flex flex-wrap gap-2 overflow-y-auto">
+            {sources.length === 0 && (
+              <p className="text-sm text-neutral-600">
+                No camera sources detected in this scene
+              </p>
+            )}
+            {sources.map((s) => (
+              <span
+                key={s.sourceName}
+                className="rounded-full border border-neutral-700 bg-neutral-900 px-3 py-1 text-xs text-neutral-300"
+              >
+                {s.sourceName}
+              </span>
+            ))}
+          </div>
         </section>
 
         <div className="flex shrink-0 flex-col items-center justify-center">
@@ -147,6 +147,8 @@ export default function PreviewProgram({
           </button>
         </div>
       </main>
+
+      <GraphicsPanel />
     </div>
   );
 }

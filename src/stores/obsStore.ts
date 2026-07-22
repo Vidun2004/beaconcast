@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { OBSSceneItem } from "../types/beaconcast";
+import { useCameraStore } from "./cameraStore";
 
 interface OBSState {
   status: "connected" | "disconnected" | "connecting" | "error";
@@ -22,6 +23,8 @@ export const useOBSStore = create<OBSState>((set, get) => ({
   lastError: null,
 
   connect: async () => {
+    const current = get().status;
+    if (current === "connected" || current === "connecting") return;
     set({ status: "connecting", lastError: null });
     const result = await window.beaconcast.obs.connect();
     if (result.ok) {
@@ -37,6 +40,9 @@ export const useOBSStore = create<OBSState>((set, get) => ({
       const previewScene = await window.beaconcast.obs.getCurrentPreviewScene();
       const programScene = await window.beaconcast.obs.getCurrentProgramScene();
       set({ scenes, previewScene, programScene, lastError: null });
+      if (previewScene) {
+        useCameraStore.getState().loadForScene(previewScene);
+      }
     } catch (err) {
       set({
         lastError: err instanceof Error ? err.message : "Failed to load scenes",
@@ -48,6 +54,7 @@ export const useOBSStore = create<OBSState>((set, get) => ({
     try {
       await window.beaconcast.obs.setPreviewScene(sceneName);
       set({ previewScene: sceneName, lastError: null });
+      useCameraStore.getState().loadForScene(sceneName);
     } catch (err) {
       set({
         lastError:

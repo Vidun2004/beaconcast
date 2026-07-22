@@ -5,7 +5,7 @@ export type OBSStatus = "connected" | "disconnected" | "connecting" | "error";
 
 const obs = new OBSWebSocket();
 let status: OBSStatus = "disconnected";
-let statusListeners: Array<(status: OBSStatus) => void> = [];
+const statusListeners: Array<(status: OBSStatus) => void> = [];
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let sceneListChangeCallback: (() => void) | null = null;
 let currentProgramSceneName = "";
@@ -56,6 +56,10 @@ obs.on("CurrentPreviewSceneChanged", (data) => {
   currentPreviewSceneName = data.sceneName;
   sceneListChangeCallback?.();
 });
+
+obs.on("SceneItemCreated", () => sceneListChangeCallback?.());
+obs.on("SceneItemRemoved", () => sceneListChangeCallback?.());
+obs.on("SceneItemListReindexed", () => sceneListChangeCallback?.());
 
 // Prime the cache right after a successful connect
 async function primeSceneCache() {
