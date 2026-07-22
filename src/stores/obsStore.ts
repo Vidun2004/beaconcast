@@ -13,6 +13,7 @@ interface OBSState {
   setPreview: (sceneName: string) => Promise<void>;
   take: () => Promise<void>;
   initStatusListener: () => void;
+  createScene: (sceneName: string) => Promise<void>;
 }
 
 export const useOBSStore = create<OBSState>((set, get) => ({
@@ -82,5 +83,17 @@ export const useOBSStore = create<OBSState>((set, get) => ({
     window.beaconcast.obs.onScenesChanged(() => {
       get().refreshScenes();
     });
+  },
+
+  createScene: async (sceneName: string) => {
+    try {
+      await window.beaconcast.obs.createScene(sceneName);
+      await get().refreshScenes();
+    } catch (err) {
+      set({
+        lastError:
+          err instanceof Error ? err.message : "Failed to create scene",
+      });
+    }
   },
 }));

@@ -8,6 +8,12 @@ import * as previewStream from "./previewStream";
 
 let mainWindow: BrowserWindow | null = null;
 
+function broadcastToAllWindows(channel: string, payload: unknown) {
+  BrowserWindow.getAllWindows().forEach((win) =>
+    win.webContents.send(channel, payload),
+  );
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1600,
@@ -19,6 +25,20 @@ function createWindow() {
       nodeIntegration: false,
     },
   });
+
+  mainWindow.webContents.setWindowOpenHandler(() => ({
+    action: "allow",
+    overrideBrowserWindowOptions: {
+      width: 960,
+      height: 540,
+      backgroundColor: "#000000",
+      webPreferences: {
+        preload: path.join(__dirname, "preload.js"),
+        contextIsolation: true,
+        nodeIntegration: false,
+      },
+    },
+  }));
 
   if (process.env.VITE_DEV_SERVER_URL) {
     mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL);
@@ -73,7 +93,7 @@ app.whenReady().then(() => {
   overlayService.startOverlayServer();
 
   previewStream.startPreviewLoop((preview, program) => {
-    mainWindow?.webContents.send("preview:frame", { preview, program });
+    broadcastToAllWindows("preview:frame", { preview, program });
   });
 });
 
@@ -101,4 +121,46 @@ ipcMain.handle("overlay:updateTicker", (_e, patch) =>
 );
 ipcMain.handle("overlay:updateLowerThird", (_e, patch) =>
   overlayService.updateLowerThird(patch),
+);
+
+ipcMain.handle("obs:createScene", (_e, sceneName: string) =>
+  obsService.createScene(sceneName),
+);
+ipcMain.handle("obs:listInputKinds", () => obsService.listInputKinds());
+ipcMain.handle(
+  "obs:createSource",
+  (
+    _e,
+    sceneName: string,
+    sourceName: string,
+    inputKind: string,
+    settings: Record<string, unknown>,
+  ) => obsService.createSource(sceneName, sourceName, inputKind, settings),
+);
+ipcMain.handle(
+  "obs:getPropertyItems",
+  (_e, inputName: string, propertyName: string) =>
+    obsService.getPropertyItems(inputName, propertyName),
+);
+ipcMain.handle(
+  "obs:setInputSettings",
+  (_e, inputName: string, settings: Record<string, unknown>) =>
+    obsService.setInputSettings(inputName, settings),
+);
+ipcMain.handle("obs:removeInput", (_e, inputName: string) =>
+  obsService.removeInput(inputName),
+);
+ipcMain.handle(
+  "obs:setActiveSource",
+  (_e, sceneName: string, sceneItemId: number) =>
+    obsService.setActiveSource(sceneName, sceneItemId),
+);
+ipcMain.handle("obs:captureSource", (_e, sourceName: string) =>
+  obsService.captureScreenshot(sourceName, 640, 360, 70),
+);
+
+ipcMain.handle(
+  "obs:fitSourceToScreen",
+  (_e, sceneName: string, sceneItemId: number) =>
+    obsService.fitSourceToScreen(sceneName, sceneItemId),
 );

@@ -33,6 +33,34 @@ contextBridge.exposeInMainWorld("beaconcast", {
     onScenesChanged: (callback: () => void) => {
       ipcRenderer.on("obs:scenes-changed", () => callback());
     },
+    createScene: (sceneName: string) =>
+      ipcRenderer.invoke("obs:createScene", sceneName),
+    listInputKinds: () => ipcRenderer.invoke("obs:listInputKinds"),
+    createSource: (
+      sceneName: string,
+      sourceName: string,
+      inputKind: string,
+      settings: Record<string, unknown>,
+    ) =>
+      ipcRenderer.invoke(
+        "obs:createSource",
+        sceneName,
+        sourceName,
+        inputKind,
+        settings,
+      ),
+    getPropertyItems: (inputName: string, propertyName: string) =>
+      ipcRenderer.invoke("obs:getPropertyItems", inputName, propertyName),
+    setInputSettings: (inputName: string, settings: Record<string, unknown>) =>
+      ipcRenderer.invoke("obs:setInputSettings", inputName, settings),
+    removeInput: (inputName: string) =>
+      ipcRenderer.invoke("obs:removeInput", inputName),
+    setActiveSource: (sceneName: string, sceneItemId: number) =>
+      ipcRenderer.invoke("obs:setActiveSource", sceneName, sceneItemId),
+    captureSource: (sourceName: string) =>
+      ipcRenderer.invoke("obs:captureSource", sourceName),
+    fitSourceToScreen: (sceneName: string, sceneItemId: number) =>
+      ipcRenderer.invoke("obs:fitSourceToScreen", sceneName, sceneItemId),
   },
   settings: {
     getOBSConfig: () => ipcRenderer.invoke("settings:getOBSConfig"),

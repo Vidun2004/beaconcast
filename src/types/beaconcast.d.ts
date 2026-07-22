@@ -35,6 +35,29 @@ export interface BeaconCastAPI {
     listSources: (sceneName: string) => Promise<OBSSource[]>;
     onStatusChange: (callback: (status: string) => void) => void;
     onScenesChanged: (callback: () => void) => void;
+    createScene: (sceneName: string) => Promise<void>;
+    setActiveSource: (sceneName: string, sceneItemId: number) => Promise<void>;
+    captureSource: (sourceName: string) => Promise<string | null>;
+    listInputKinds: () => Promise<string[]>;
+    createSource: (
+      sceneName: string,
+      sourceName: string,
+      inputKind: string,
+      settings: Record<string, unknown>,
+    ) => Promise<number>;
+    fitSourceToScreen: (
+      sceneName: string,
+      sceneItemId: number,
+    ) => Promise<void>;
+    getPropertyItems: (
+      inputName: string,
+      propertyName: string,
+    ) => Promise<{ itemName: string; itemValue: string }[]>;
+    setInputSettings: (
+      inputName: string,
+      settings: Record<string, unknown>,
+    ) => Promise<void>;
+    removeInput: (inputName: string) => Promise<void>;
   };
   settings: {
     getOBSConfig: () => Promise<{
@@ -75,4 +98,11 @@ declare global {
   interface Window {
     beaconcast: BeaconCastAPI;
   }
+}
+
+export interface OBSSource {
+  sourceName: string;
+  sourceType: string;
+  sceneItemId: number;
+  sceneItemEnabled: boolean;
 }

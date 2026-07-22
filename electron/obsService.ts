@@ -16,6 +16,10 @@ function setStatus(newStatus: OBSStatus) {
   statusListeners.forEach((cb) => cb(status));
 }
 
+export async function createScene(sceneName: string) {
+  await obs.call("CreateScene", { sceneName });
+}
+
 export function onStatusChange(callback: (status: OBSStatus) => void) {
   statusListeners.push(callback);
 }
@@ -33,6 +37,100 @@ export function getCachedProgramScene() {
 }
 export function getCachedPreviewScene() {
   return currentPreviewSceneName;
+}
+
+export async function listInputKinds(): Promise<string[]> {
+  const { inputKinds } = await obs.call("GetInputKindList");
+  return inputKinds as string[];
+}
+
+export async function createSource(
+  sceneName: string,
+  sourceName: string,
+  inputKind: string,
+  inputSettings: Record<string, unknown> = {},
+): Promise<number> {
+  const { sceneItemId } = await obs.call("CreateInput", {
+    sceneName,
+    inputName: sourceName,
+    inputKind,
+    inputSettings: inputSettings as never,
+    sceneItemEnabled: true,
+  });
+  return sceneItemId as number;
+}
+
+export async function fitSourceToScreen(
+  sceneName: string,
+  sceneItemId: number,
+  canvasWidth = 1920,
+  canvasHeight = 1080,
+) {
+  await obs.call("SetSceneItemTransform", {
+    sceneName,
+    sceneItemId,
+    sceneItemTransform: {
+      boundsType: "OBS_BOUNDS_STRETCH",
+      boundsAlignment: 0,
+      boundsWidth: canvasWidth,
+      boundsHeight: canvasHeight,
+      positionX: 0,
+      positionY: 0,
+    },
+  });
+}
+
+export async function getPropertyItems(
+  inputName: string,
+  propertyName: string,
+) {
+  try {
+    const response = await obs.call("GetInputPropertiesListPropertyItems", {
+      inputName,
+      propertyName,
+    } as never);
+    return (
+      (
+        response as {
+          propertyItems?: { itemName: string; itemValue: string }[];
+        }
+      ).propertyItems ?? []
+    );
+  } catch (err) {
+    console.error(
+      `getPropertyItems(${inputName}, ${propertyName}) failed:`,
+      err,
+    );
+    return [];
+  }
+}
+
+export async function setInputSettings(
+  inputName: string,
+  settings: Record<string, unknown>,
+) {
+  await obs.call("SetInputSettings", {
+    inputName,
+    inputSettings: settings as never,
+  });
+}
+
+export async function removeInput(inputName: string) {
+  await obs.call("RemoveInput", { inputName });
+}
+
+// "Cut" — enable the clicked source, disable every sibling source in the same scene
+export async function setActiveSource(sceneName: string, activeItemId: number) {
+  const { sceneItems } = await obs.call("GetSceneItemList", { sceneName });
+  await Promise.all(
+    sceneItems.map((item) =>
+      obs.call("SetSceneItemEnabled", {
+        sceneName,
+        sceneItemId: item.sceneItemId as number,
+        sceneItemEnabled: item.sceneItemId === activeItemId,
+      }),
+    ),
+  );
 }
 
 obs.on("SceneListChanged", () => {
@@ -56,6 +154,8 @@ obs.on("CurrentPreviewSceneChanged", (data) => {
   currentPreviewSceneName = data.sceneName;
   sceneListChangeCallback?.();
 });
+
+obs.on("SceneItemEnableStateChanged", () => sceneListChangeCallback?.());
 
 obs.on("SceneItemCreated", () => sceneListChangeCallback?.());
 obs.on("SceneItemRemoved", () => sceneListChangeCallback?.());
@@ -146,7 +246,6 @@ function scheduleReconnect() {
 
 export async function listScenes() {
   const response = await obs.call("GetSceneList");
-  console.log("RAW GetSceneList RESPONSE:", JSON.stringify(response, null, 2));
   const { scenes } = response;
   return scenes as unknown as { sceneName: string; sceneIndex: number }[];
 }
@@ -181,5 +280,7 @@ export async function listSources(sceneName: string) {
   return sceneItems.map((item) => ({
     sourceName: item.sourceName as string,
     sourceType: item.sourceType as string,
+    sceneItemId: item.sceneItemId as number,
+    sceneItemEnabled: item.sceneItemEnabled as boolean,
   }));
 }

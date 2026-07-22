@@ -1,7 +1,11 @@
+import { useState } from "react";
 import { useOBSStore } from "../stores/obsStore";
 import { usePreviewFrameStore } from "../stores/previewFrameStore";
 import { useCameraStore } from "../stores/cameraStore";
 import GraphicsPanel from "../components/GraphicsPanel";
+import SourcePreviewModal from "../components/SourcePreviewModal";
+import NewSceneModal from "../components/NewSceneModal";
+import AddSourceModal from "@/components/AddSourceModal";
 
 export default function PreviewProgram({
   onOpenSettings,
@@ -18,7 +22,11 @@ export default function PreviewProgram({
     take,
   } = useOBSStore();
   const { previewFrame, programFrame } = usePreviewFrameStore();
-  const { sources } = useCameraStore();
+  const { sources, setActive } = useCameraStore();
+
+  const [previewingSource, setPreviewingSource] = useState<string | null>(null);
+  const [showNewScene, setShowNewScene] = useState(false);
+  const [showAddSource, setShowAddSource] = useState(false);
 
   const statusColor =
     status === "connected"
@@ -62,7 +70,17 @@ export default function PreviewProgram({
           <p className="mb-1 text-xs uppercase tracking-wide text-yellow-500">
             Preview
           </p>
-          <div className="aspect-video overflow-hidden rounded-lg border-2 border-yellow-500 bg-black">
+          <div
+            onDoubleClick={() =>
+              window.open(
+                `${window.location.origin}${window.location.pathname}?monitor=preview`,
+                "_blank",
+                "width=960,height=540",
+              )
+            }
+            className="aspect-video cursor-pointer overflow-hidden rounded-lg border-2 border-yellow-500 bg-black"
+            title="Double-click to pop out"
+          >
             {previewFrame ? (
               <img
                 src={previewFrame}
@@ -76,11 +94,22 @@ export default function PreviewProgram({
             )}
           </div>
         </div>
+
         <div>
           <p className="mb-1 text-xs uppercase tracking-wide text-red-500">
             Program
           </p>
-          <div className="aspect-video overflow-hidden rounded-lg border-2 border-red-600 bg-black">
+          <div
+            onDoubleClick={() =>
+              window.open(
+                `${window.location.origin}${window.location.pathname}?monitor=program`,
+                "_blank",
+                "width=960,height=540",
+              )
+            }
+            className="aspect-video cursor-pointer overflow-hidden rounded-lg border-2 border-red-600 bg-black"
+            title="Double-click to pop out"
+          >
             {programFrame ? (
               <img
                 src={programFrame}
@@ -98,9 +127,17 @@ export default function PreviewProgram({
 
       <main className="flex flex-1 gap-6 overflow-hidden p-6">
         <section className="flex min-w-0 flex-1 flex-col">
-          <h2 className="mb-2 shrink-0 text-sm uppercase tracking-wide text-neutral-500">
-            Scenes
-          </h2>
+          <div className="mb-2 flex shrink-0 items-center justify-between">
+            <h2 className="text-sm uppercase tracking-wide text-neutral-500">
+              Scenes
+            </h2>
+            <button
+              onClick={() => setShowNewScene(true)}
+              className="text-xs text-neutral-400 hover:text-neutral-100"
+            >
+              + New Scene
+            </button>
+          </div>
           <div className="mb-4 grid grid-cols-3 gap-3 overflow-y-auto">
             {scenes.map((scene) => (
               <button
@@ -117,22 +154,38 @@ export default function PreviewProgram({
             ))}
           </div>
 
-          <h2 className="mb-2 shrink-0 text-sm uppercase tracking-wide text-neutral-500">
-            Sources in "{previewScene ?? "—"}"
-          </h2>
+          <div className="mb-2 flex shrink-0 items-center justify-between">
+            <h2 className="text-sm uppercase tracking-wide text-neutral-500">
+              Sources in "{previewScene ?? "—"}"
+            </h2>
+            {previewScene && (
+              <button
+                onClick={() => setShowAddSource(true)}
+                className="text-xs text-neutral-400 hover:text-neutral-100"
+              >
+                + Add Source
+              </button>
+            )}
+          </div>
           <div className="flex flex-wrap gap-2 overflow-y-auto">
             {sources.length === 0 && (
               <p className="text-sm text-neutral-600">
-                No camera sources detected in this scene
+                No sources in this scene yet
               </p>
             )}
             {sources.map((s) => (
-              <span
+              <button
                 key={s.sourceName}
-                className="rounded-full border border-neutral-700 bg-neutral-900 px-3 py-1 text-xs text-neutral-300"
+                onClick={() => setPreviewingSource(s.sourceName)}
+                className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                  s.sceneItemEnabled
+                    ? "border-red-600 bg-red-600/10 text-red-400"
+                    : "border-neutral-700 bg-neutral-900 text-neutral-300 hover:border-neutral-500"
+                }`}
               >
+                {s.sceneItemEnabled && "● "}
                 {s.sourceName}
-              </span>
+              </button>
             ))}
           </div>
         </section>
@@ -149,6 +202,27 @@ export default function PreviewProgram({
       </main>
 
       <GraphicsPanel />
+
+      {previewingSource && previewScene && (
+        <SourcePreviewModal
+          sourceName={previewingSource}
+          onClose={() => setPreviewingSource(null)}
+          onTakeLive={() => {
+            const source = sources.find(
+              (s) => s.sourceName === previewingSource,
+            );
+            if (source) setActive(previewScene, source.sceneItemId);
+          }}
+        />
+      )}
+
+      {showNewScene && <NewSceneModal onClose={() => setShowNewScene(false)} />}
+      {showAddSource && previewScene && (
+        <AddSourceModal
+          sceneName={previewScene}
+          onClose={() => setShowAddSource(false)}
+        />
+      )}
     </div>
   );
 }
