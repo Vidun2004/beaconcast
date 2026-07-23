@@ -8,6 +8,21 @@ export interface OBSSource {
   sourceType: string;
 }
 
+export interface StreamStats {
+  outputActive: boolean;
+  outputDuration: number;
+  outputBytes: number;
+  outputSkippedFrames: number;
+  outputTotalFrames: number;
+  outputCongestion: number;
+}
+export interface RecordStats {
+  outputActive: boolean;
+  outputPaused: boolean;
+  outputDuration: number;
+  outputBytes: number;
+}
+
 export interface BeaconCastAPI {
   files: {
     getPath: (file: File) => string;
@@ -34,6 +49,15 @@ export interface BeaconCastAPI {
     getCurrentProgramScene: () => Promise<string>;
     getCurrentPreviewScene: () => Promise<string>;
     setPreviewScene: (sceneName: string) => Promise<void>;
+    startStream: () => Promise<void>;
+    stopStream: () => Promise<void>;
+    startRecord: () => Promise<void>;
+    stopRecord: () => Promise<void>;
+    pauseRecord: () => Promise<void>;
+    resumeRecord: () => Promise<void>;
+    onStats: (
+      callback: (data: { stream: StreamStats; record: RecordStats }) => void,
+    ) => void;
     triggerTransition: () => Promise<void>;
     listSources: (sceneName: string) => Promise<OBSSource[]>;
     onStatusChange: (callback: (status: string) => void) => void;

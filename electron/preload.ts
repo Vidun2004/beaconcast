@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
+import { StreamStats, RecordStats } from "../src/types/beaconcast";
 
 contextBridge.exposeInMainWorld("beaconcast", {
   files: {
@@ -73,6 +74,17 @@ contextBridge.exposeInMainWorld("beaconcast", {
       sceneItemId: number,
       box: { xPct: number; yPct: number; wPct: number; hPct: number },
     ) => ipcRenderer.invoke("obs:setSceneItemBox", sceneName, sceneItemId, box),
+    startStream: () => ipcRenderer.invoke("obs:startStream"),
+    stopStream: () => ipcRenderer.invoke("obs:stopStream"),
+    startRecord: () => ipcRenderer.invoke("obs:startRecord"),
+    stopRecord: () => ipcRenderer.invoke("obs:stopRecord"),
+    pauseRecord: () => ipcRenderer.invoke("obs:pauseRecord"),
+    resumeRecord: () => ipcRenderer.invoke("obs:resumeRecord"),
+    onStats: (
+      callback: (data: { stream: StreamStats; record: RecordStats }) => void,
+    ) => {
+      ipcRenderer.on("obs:stats", (_e, data) => callback(data));
+    },
   },
   settings: {
     getOBSConfig: () => ipcRenderer.invoke("settings:getOBSConfig"),

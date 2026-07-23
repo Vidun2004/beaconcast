@@ -5,6 +5,7 @@ import * as obsService from "./obsService";
 import store from "./store";
 import * as overlayService from "./overlayServer";
 import * as previewStream from "./previewStream";
+import * as streamStatsLoop from "./streamStatsLoop";
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -95,10 +96,15 @@ app.whenReady().then(() => {
   previewStream.startPreviewLoop((preview, program) => {
     broadcastToAllWindows("preview:frame", { preview, program });
   });
+
+  streamStatsLoop.startStatsLoop((stream, record) => {
+    broadcastToAllWindows("obs:stats", { stream, record });
+  });
 });
 
 app.on("window-all-closed", () => {
   previewStream.stopPreviewLoop();
+  streamStatsLoop.stopStatsLoop();
   if (process.platform !== "darwin") app.quit();
 });
 
@@ -190,3 +196,10 @@ ipcMain.handle("overlay:updateLogo", (_e, patch) =>
 ipcMain.handle("overlay:uploadLogo", (_e, filePath: string) =>
   overlayService.uploadLogo(filePath),
 );
+
+ipcMain.handle("obs:startStream", () => obsService.startStream());
+ipcMain.handle("obs:stopStream", () => obsService.stopStream());
+ipcMain.handle("obs:startRecord", () => obsService.startRecord());
+ipcMain.handle("obs:stopRecord", () => obsService.stopRecord());
+ipcMain.handle("obs:pauseRecord", () => obsService.pauseRecord());
+ipcMain.handle("obs:resumeRecord", () => obsService.resumeRecord());

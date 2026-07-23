@@ -11,6 +11,7 @@ import AddSourceModal from "../components/AddSourceModal";
 import TickerConfigModal from "../components/TickerConfigModal";
 import LogoConfigModal from "../components/LogoConfigModal";
 import { useSourceCreationStore } from "../stores/sourceCreationStore";
+import StreamRecordPanel from "@/components/StreamRecordPanel";
 
 export default function PreviewProgram({
   onOpenSettings,
@@ -92,6 +93,7 @@ export default function PreviewProgram({
       <header className="flex shrink-0 items-center justify-between border-b border-neutral-800 px-6 py-3">
         <h1 className="text-lg font-semibold tracking-tight">BeaconCast</h1>
         <div className="flex items-center gap-4">
+          <StreamRecordPanel />
           <div className="flex items-center gap-2 text-sm text-neutral-400">
             <span className={`h-2.5 w-2.5 rounded-full ${statusColor}`} />
             OBS: {status}
