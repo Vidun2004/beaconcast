@@ -1,15 +1,23 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 import { useEffect, useState } from "react";
+import DragResizeBox, { type BoxTransform } from "./DragResizeBox";
 
 export default function SourcePreviewModal({
+  sceneName,
   sourceName,
+  sceneItemId,
   onClose,
   onTakeLive,
 }: {
+  sceneName: string;
   sourceName: string;
+  sceneItemId: number;
   onClose: () => void;
   onTakeLive: () => void;
 }) {
   const [frame, setFrame] = useState<string | null>(null);
+  const [adjusting, setAdjusting] = useState(false);
+  const [box, setBox] = useState<BoxTransform | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -18,12 +26,26 @@ export default function SourcePreviewModal({
       if (active) setFrame(image);
     };
     poll();
-    const interval = setInterval(poll, 500); // 2fps is plenty for a confirmation preview
+    const interval = setInterval(poll, 500);
     return () => {
       active = false;
       clearInterval(interval);
     };
   }, [sourceName]);
+
+  useEffect(() => {
+    if (!adjusting) return;
+    window.beaconcast.obs
+      .getSceneItemTransform(sceneName, sceneItemId)
+      .then((t) => {
+        setBox({
+          xPct: t.positionX / 1920,
+          yPct: t.positionY / 1080,
+          wPct: t.boundsWidth / 1920,
+          hPct: t.boundsHeight / 1080,
+        });
+      });
+  }, [adjusting]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
@@ -40,7 +62,7 @@ export default function SourcePreviewModal({
           </button>
         </div>
 
-        <div className="mb-4 aspect-video overflow-hidden rounded bg-black">
+        <div className="relative mb-4 aspect-video overflow-hidden rounded bg-black">
           {frame ? (
             <img
               src={frame}
@@ -52,9 +74,29 @@ export default function SourcePreviewModal({
               Loading…
             </div>
           )}
+          {adjusting && box && (
+            <DragResizeBox
+              box={box}
+              onChange={setBox}
+              onCommit={(b) =>
+                window.beaconcast.obs.setSceneItemBox(sceneName, sceneItemId, b)
+              }
+              label="Drag · corner to resize"
+            />
+          )}
         </div>
 
         <div className="flex gap-2">
+          <button
+            onClick={() => setAdjusting((v) => !v)}
+            className={`flex-1 rounded-md border py-2 text-sm font-medium ${
+              adjusting
+                ? "border-cyan-500 text-cyan-400"
+                : "border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+            }`}
+          >
+            {adjusting ? "Done Adjusting" : "Adjust Position"}
+          </button>
           <button
             onClick={onClose}
             className="flex-1 rounded-md border border-neutral-700 py-2 text-sm font-medium text-neutral-300 hover:bg-neutral-800"

@@ -1,6 +1,9 @@
-import { contextBridge, ipcRenderer } from "electron";
+import { contextBridge, ipcRenderer, webUtils } from "electron";
 
 contextBridge.exposeInMainWorld("beaconcast", {
+  files: {
+    getPath: (file: File) => webUtils.getPathForFile(file),
+  },
   auth: {
     login: (username: string, password: string) =>
       ipcRenderer.invoke("auth:login", username, password),
@@ -61,6 +64,15 @@ contextBridge.exposeInMainWorld("beaconcast", {
       ipcRenderer.invoke("obs:captureSource", sourceName),
     fitSourceToScreen: (sceneName: string, sceneItemId: number) =>
       ipcRenderer.invoke("obs:fitSourceToScreen", sceneName, sceneItemId),
+    getInputSettings: (inputName: string) =>
+      ipcRenderer.invoke("obs:getInputSettings", inputName),
+    getSceneItemTransform: (sceneName: string, sceneItemId: number) =>
+      ipcRenderer.invoke("obs:getSceneItemTransform", sceneName, sceneItemId),
+    setSceneItemBox: (
+      sceneName: string,
+      sceneItemId: number,
+      box: { xPct: number; yPct: number; wPct: number; hPct: number },
+    ) => ipcRenderer.invoke("obs:setSceneItemBox", sceneName, sceneItemId, box),
   },
   settings: {
     getOBSConfig: () => ipcRenderer.invoke("settings:getOBSConfig"),
@@ -76,6 +88,10 @@ contextBridge.exposeInMainWorld("beaconcast", {
     updateLowerThird: (
       patch: Partial<{ visible: boolean; title: string; subtitle: string }>,
     ) => ipcRenderer.invoke("overlay:updateLowerThird", patch),
+    updateLogo: (patch: Record<string, unknown>) =>
+      ipcRenderer.invoke("overlay:updateLogo", patch),
+    uploadLogo: (filePath: string) =>
+      ipcRenderer.invoke("overlay:uploadLogo", filePath),
   },
   preview: {
     onFrame: (

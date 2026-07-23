@@ -164,3 +164,29 @@ ipcMain.handle(
   (_e, sceneName: string, sceneItemId: number) =>
     obsService.fitSourceToScreen(sceneName, sceneItemId),
 );
+
+ipcMain.handle("obs:getInputSettings", (_e, inputName: string) =>
+  obsService.getInputSettings(inputName),
+);
+
+ipcMain.handle(
+  "obs:getSceneItemTransform",
+  (_e, sceneName: string, sceneItemId: number) =>
+    obsService.getSceneItemTransform(sceneName, sceneItemId),
+);
+ipcMain.handle(
+  "obs:setSceneItemBox",
+  (
+    _e,
+    sceneName: string,
+    sceneItemId: number,
+    box: { xPct: number; yPct: number; wPct: number; hPct: number },
+  ) => obsService.setSceneItemBox(sceneName, sceneItemId, box),
+);
+
+ipcMain.handle("overlay:updateLogo", (_e, patch) =>
+  overlayService.updateLogo(patch),
+);
+ipcMain.handle("overlay:uploadLogo", (_e, filePath: string) =>
+  overlayService.uploadLogo(filePath),
+);

@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { useSourceCreationStore } from "../stores/sourceCreationStore";
 import { useCameraStore } from "../stores/cameraStore";
+import { useOverlayStore } from "@/stores/overlayStore";
 
-type SourceTab = "camera" | "image" | "browser" | "color";
+type SourceTab = "camera" | "image" | "browser" | "color" | "ticker" | "logo";
 interface PropertyItem {
   itemName: string;
   itemValue: string;
@@ -54,6 +55,10 @@ export default function AddSourceModal({
   const [createdSourceName, setCreatedSourceName] = useState<string | null>(
     null,
   );
+  const [rawSettings, setRawSettings] = useState<Record<
+    string,
+    unknown
+  > | null>(null);
   const [selectedDevice, setSelectedDevice] = useState("");
   const [detecting, setDetecting] = useState(false);
 
@@ -68,6 +73,8 @@ export default function AddSourceModal({
   const [browserURL, setBrowserURL] = useState("");
   const [colorName, setColorName] = useState("");
   const [colorHex, setColorHex] = useState("#ff0000");
+
+  const { setTicker, setLogo, uploadLogo } = useOverlayStore();
 
   const finish = async () => {
     await loadForScene(sceneName);
@@ -88,6 +95,11 @@ export default function AddSourceModal({
       setCreatedSceneItemId(sceneItemId);
       setDevices(items);
       if (items.length > 0) setSelectedDevice(items[0].itemValue);
+
+      const { inputSettings } = await window.beaconcast.obs.getInputSettings(
+        cameraName.trim(),
+      );
+      setRawSettings(inputSettings);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to create camera source",
@@ -275,10 +287,11 @@ export default function AddSourceModal({
                   Select device
                 </label>
                 {devices.length === 0 ? (
-                  <p className="mb-4 text-sm text-neutral-600">
-                    No devices found. Confirm it's connected in OBS itself, then
-                    Cancel and try again.
-                  </p>
+                  <div className="mb-2 rounded-md border border-amber-900 bg-amber-950/30 p-3 text-xs text-amber-300">
+                    {cameraKind.includes("droidcam")
+                      ? "DroidCam doesn't support device auto-detection — use the Manual connection settings below to enter your phone's IP and port from the DroidCam app."
+                      : "No devices found. Confirm the camera is connected, then Cancel and try again."}
+                  </div>
                 ) : (
                   <select
                     className="mb-4 w-full rounded-md border border-neutral-700 bg-neutral-800 px-3 py-2 text-sm text-neutral-100 outline-none focus:border-neutral-500"
@@ -292,6 +305,45 @@ export default function AddSourceModal({
                     ))}
                   </select>
                 )}
+
+                {rawSettings && (
+                  <div className="mb-4 rounded-md border border-neutral-800 bg-neutral-950 p-3">
+                    <p className="mb-2 text-xs text-neutral-500">
+                      Manual connection settings (use this if no device appeared
+                      above — e.g. type your phone's IP)
+                    </p>
+                    {Object.entries(rawSettings).map(([key, value]) => (
+                      <div key={key} className="mb-2">
+                        <label className="mb-1 block text-[11px] text-neutral-600">
+                          {key}
+                        </label>
+                        <input
+                          className="w-full rounded border border-neutral-700 bg-neutral-800 px-2 py-1 text-xs text-neutral-100"
+                          defaultValue={String(value)}
+                          onBlur={(e) =>
+                            setRawSettings((prev) =>
+                              prev ? { ...prev, [key]: e.target.value } : prev,
+                            )
+                          }
+                        />
+                      </div>
+                    ))}
+                    <button
+                      onClick={async () => {
+                        if (createdSourceName && rawSettings) {
+                          await window.beaconcast.obs.setInputSettings(
+                            createdSourceName,
+                            rawSettings,
+                          );
+                        }
+                      }}
+                      className="mt-1 w-full rounded bg-neutral-800 py-1.5 text-xs font-medium text-neutral-200 hover:bg-neutral-700"
+                    >
+                      Apply Manual Settings
+                    </button>
+                  </div>
+                )}
+
                 <div className="flex gap-2">
                   <button
                     onClick={handleCancelCamera}
@@ -331,9 +383,8 @@ export default function AddSourceModal({
               accept="image/*"
               className="mb-4 w-full text-xs text-neutral-400"
               onChange={(e) => {
-                const file = e.target.files?.[0] as
-                  (File & { path?: string }) | undefined;
-                if (file?.path) setImagePath(file.path);
+                const file = e.target.files?.[0];
+                if (file) setImagePath(window.beaconcast.files.getPath(file));
               }}
             />
             <div className="flex gap-2">
@@ -423,6 +474,56 @@ export default function AddSourceModal({
                 Add
               </button>
             </div>
+          </div>
+        )}
+
+        {tab === "ticker" && (
+          <div>
+            <p className="mb-3 text-sm text-neutral-400">
+              Enables the ticker — configure text/style/position afterward from
+              the Graphics row.
+            </p>
+            <div className="flex gap-2">
+              <button
+                onClick={onClose}
+                className="flex-1 rounded-md border border-neutral-700 py-2 text-sm text-neutral-300 hover:bg-neutral-800"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={async () => {
+                  await setTicker({ visible: true });
+                  onClose();
+                }}
+                className="flex-1 rounded-md bg-neutral-100 py-2 text-sm font-medium text-neutral-900 hover:bg-white"
+              >
+                Enable Ticker
+              </button>
+            </div>
+          </div>
+        )}
+
+        {tab === "logo" && (
+          <div>
+            <label className="mb-1 block text-xs text-neutral-500">
+              Logo image
+            </label>
+            <input
+              type="file"
+              accept="image/*"
+              className="mb-3 w-full text-xs text-neutral-400"
+              onChange={async (e) => {
+                const file = e.target.files?.[0] as
+                  (File & { path?: string }) | undefined;
+                if (!file?.path) return;
+                const url = await uploadLogo(file.path);
+                await setLogo({ visible: true, url });
+                onClose();
+              }}
+            />
+            <p className="mb-3 text-xs text-neutral-600">
+              Position and size can be adjusted afterward from the Graphics row.
+            </p>
           </div>
         )}
       </div>

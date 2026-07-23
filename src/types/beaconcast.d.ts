@@ -9,6 +9,9 @@ export interface OBSSource {
 }
 
 export interface BeaconCastAPI {
+  files: {
+    getPath: (file: File) => string;
+  };
   auth: {
     login: (
       username: string,
@@ -58,6 +61,23 @@ export interface BeaconCastAPI {
       settings: Record<string, unknown>,
     ) => Promise<void>;
     removeInput: (inputName: string) => Promise<void>;
+    getInputSettings: (
+      inputName: string,
+    ) => Promise<{ inputSettings: Record<string, unknown>; inputKind: string }>;
+    getSceneItemTransform: (
+      sceneName: string,
+      sceneItemId: number,
+    ) => Promise<{
+      positionX: number;
+      positionY: number;
+      boundsWidth: number;
+      boundsHeight: number;
+    }>;
+    setSceneItemBox: (
+      sceneName: string,
+      sceneItemId: number,
+      box: { xPct: number; yPct: number; wPct: number; hPct: number },
+    ) => Promise<void>;
   };
   settings: {
     getOBSConfig: () => Promise<{
@@ -73,16 +93,34 @@ export interface BeaconCastAPI {
   };
   overlay: {
     getState: () => Promise<{
-      ticker: { visible: boolean; text: string; speed: number };
+      ticker: {
+        visible: boolean;
+        text: string;
+        speed: number;
+        position: string;
+        direction: string;
+        fontSize: number;
+        textColor: string;
+        bgColor: string;
+        bgOpacity: number;
+        fontFamily: string;
+      };
       lowerThird: { visible: boolean; title: string; subtitle: string };
+      logo: {
+        visible: boolean;
+        url: string;
+        xPct: number;
+        yPct: number;
+        wPct: number;
+        hPct: number;
+        opacity: number;
+      };
     }>;
     getURL: () => Promise<string>;
-    updateTicker: (
-      patch: Partial<{ visible: boolean; text: string; speed: number }>,
-    ) => Promise<void>;
-    updateLowerThird: (
-      patch: Partial<{ visible: boolean; title: string; subtitle: string }>,
-    ) => Promise<void>;
+    updateTicker: (patch: Record<string, unknown>) => Promise<void>;
+    updateLowerThird: (patch: Record<string, unknown>) => Promise<void>;
+    updateLogo: (patch: Record<string, unknown>) => Promise<void>;
+    uploadLogo: (filePath: string) => Promise<string>;
   };
   preview: {
     onFrame: (

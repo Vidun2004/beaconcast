@@ -9,16 +9,12 @@
         padding: 0;
         background: transparent;
         overflow: hidden;
-        font-family: "Segoe UI", Arial, sans-serif;
       }
-
       #ticker-bar {
         position: fixed;
-        bottom: 0;
         left: 0;
         width: 100%;
         height: 60px;
-        background: rgba(10, 10, 15, 0.85);
         display: none;
         align-items: center;
         overflow: hidden;
@@ -26,20 +22,30 @@
       #ticker-bar.visible {
         display: flex;
       }
+      #ticker-bar.top {
+        top: 0;
+      }
+      #ticker-bar.bottom {
+        bottom: 0;
+      }
       #ticker-text {
         white-space: nowrap;
-        color: #fff;
-        font-size: 28px;
         font-weight: 600;
-        padding-left: 100%;
-        animation: scroll-left linear infinite;
       }
-      @keyframes scroll-left {
+      @keyframes scroll-ltr {
         from {
-          transform: translateX(0);
+          transform: translateX(100%);
         }
         to {
           transform: translateX(-100%);
+        }
+      }
+      @keyframes scroll-rtl {
+        from {
+          transform: translateX(-100%);
+        }
+        to {
+          transform: translateX(100%);
         }
       }
 
@@ -73,32 +79,59 @@
         font-size: 18px;
         margin-top: 2px;
       }
+
+      #logo {
+        position: fixed;
+        display: none;
+        object-fit: contain;
+      }
+      #logo.visible {
+        display: block;
+      }
     </style>
   </head>
   <body>
-    <div id="ticker-bar">
-      <div id="ticker-text"></div>
-    </div>
-
+    <div id="ticker-bar"><div id="ticker-text"></div></div>
     <div id="lower-third">
       <div id="lt-title"></div>
       <div id="lt-subtitle"></div>
     </div>
+    <img id="logo" src="" />
 
     <script>
       const ws = new WebSocket(`ws://${location.host}`);
-
       ws.onmessage = (event) => {
         const msg = JSON.parse(event.data);
         if (msg.type === "state") applyState(msg.payload);
       };
+      ws.onclose = () => setTimeout(() => location.reload(), 2000);
+
+      function hexToRgba(hex, alpha) {
+        const c = hex.replace("#", "");
+        const r = parseInt(c.substring(0, 2), 16);
+        const g = parseInt(c.substring(2, 4), 16);
+        const b = parseInt(c.substring(4, 6), 16);
+        return `rgba(${r},${g},${b},${alpha})`;
+      }
 
       function applyState(state) {
         const tickerBar = document.getElementById("ticker-bar");
         const tickerText = document.getElementById("ticker-text");
         tickerBar.classList.toggle("visible", state.ticker.visible);
+        tickerBar.classList.toggle("top", state.ticker.position === "top");
+        tickerBar.classList.toggle("bottom", state.ticker.position !== "top");
+        tickerBar.style.background = hexToRgba(
+          state.ticker.bgColor,
+          state.ticker.bgOpacity,
+        );
         tickerText.textContent = state.ticker.text;
-        tickerText.style.animationDuration = `${state.ticker.speed}s`;
+        tickerText.style.color = state.ticker.textColor;
+        tickerText.style.fontSize = state.ticker.fontSize + "px";
+        tickerText.style.fontFamily = state.ticker.fontFamily;
+        tickerText.style.animationName = "scroll-" + state.ticker.direction;
+        tickerText.style.animationTimingFunction = "linear";
+        tickerText.style.animationIterationCount = "infinite";
+        tickerText.style.animationDuration = state.ticker.speed + "s";
 
         const lowerThird = document.getElementById("lower-third");
         document.getElementById("lt-title").textContent =
@@ -106,13 +139,16 @@
         document.getElementById("lt-subtitle").textContent =
           state.lowerThird.subtitle;
         lowerThird.classList.toggle("visible", state.lowerThird.visible);
-      }
 
-      ws.onclose = () => {
-        // If Electron restarts mid-service, the browser source should quietly retry
-        // rather than sit dead — reload after a short delay.
-        setTimeout(() => location.reload(), 2000);
-      };
+        const logo = document.getElementById("logo");
+        logo.classList.toggle("visible", state.logo.visible);
+        if (state.logo.url) logo.src = state.logo.url;
+        logo.style.left = state.logo.xPct * 100 + "%";
+        logo.style.top = state.logo.yPct * 100 + "%";
+        logo.style.width = state.logo.wPct * 100 + "%";
+        logo.style.height = state.logo.hPct * 100 + "%";
+        logo.style.opacity = state.logo.opacity;
+      }
     </script>
   </body>
 </html>

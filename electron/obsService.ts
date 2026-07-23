@@ -44,6 +44,51 @@ export async function listInputKinds(): Promise<string[]> {
   return inputKinds as string[];
 }
 
+export async function getInputSettings(inputName: string) {
+  const response = await obs.call("GetInputSettings", { inputName });
+  return response as {
+    inputSettings: Record<string, unknown>;
+    inputKind: string;
+  };
+}
+
+export async function getSceneItemTransform(
+  sceneName: string,
+  sceneItemId: number,
+) {
+  const { sceneItemTransform } = await obs.call("GetSceneItemTransform", {
+    sceneName,
+    sceneItemId,
+  });
+  return sceneItemTransform as {
+    positionX: number;
+    positionY: number;
+    boundsWidth: number;
+    boundsHeight: number;
+  };
+}
+
+export async function setSceneItemBox(
+  sceneName: string,
+  sceneItemId: number,
+  box: { xPct: number; yPct: number; wPct: number; hPct: number },
+  canvasWidth = 1920,
+  canvasHeight = 1080,
+) {
+  await obs.call("SetSceneItemTransform", {
+    sceneName,
+    sceneItemId,
+    sceneItemTransform: {
+      boundsType: "OBS_BOUNDS_STRETCH",
+      boundsAlignment: 0,
+      positionX: box.xPct * canvasWidth,
+      positionY: box.yPct * canvasHeight,
+      boundsWidth: box.wPct * canvasWidth,
+      boundsHeight: box.hPct * canvasHeight,
+    },
+  });
+}
+
 export async function createSource(
   sceneName: string,
   sourceName: string,
