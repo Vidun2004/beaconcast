@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { WebSocketServer, WebSocket } from "ws";
 import path from "node:path";
 import fs from "node:fs";
+import store from "./store";
 
 const PORT = 5590;
 let wss: WebSocketServer | null = null;
