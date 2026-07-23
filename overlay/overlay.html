@@ -48,6 +48,40 @@
           transform: translateX(100%);
         }
       }
+      @keyframes logo-spin-cw {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes logo-spin-ccw {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(-360deg);
+        }
+      }
+      @keyframes logo-pulse {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.15);
+        }
+      }
+      @keyframes logo-bounce {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-15%);
+        }
+      }
 
       #lower-third {
         position: fixed;
@@ -148,6 +182,19 @@
         logo.style.width = state.logo.wPct * 100 + "%";
         logo.style.height = state.logo.hPct * 100 + "%";
         logo.style.opacity = state.logo.opacity;
+
+        const animMap = {
+          none: "",
+          spin:
+            state.logo.direction === "cw" ? "logo-spin-cw" : "logo-spin-ccw",
+          pulse: "logo-pulse",
+          bounce: "logo-bounce",
+        };
+        logo.style.animationName = animMap[state.logo.animation] || "";
+        logo.style.animationDuration = state.logo.speed + "s";
+        logo.style.animationTimingFunction =
+          state.logo.animation === "spin" ? "linear" : "ease-in-out";
+        logo.style.animationIterationCount = "infinite";
       }
     </script>
   </body>

@@ -357,6 +357,25 @@ export async function getRecordStatus() {
 }
 
 // ─────────────────────────────────────────────────────────────
+// Audio System
+// ─────────────────────────────────────────────────────────────
+
+export async function getInputVolume(inputName: string) {
+  return obs.call("GetInputVolume", { inputName });
+}
+export async function setInputVolume(inputName: string, volumeDb: number) {
+  await obs.call("SetInputVolume", { inputName, inputVolumeDb: volumeDb });
+}
+export async function toggleInputMute(inputName: string) {
+  const { inputMuted } = await obs.call("ToggleInputMute", { inputName });
+  return inputMuted;
+}
+export async function getInputMute(inputName: string) {
+  const { inputMuted } = await obs.call("GetInputMute", { inputName });
+  return inputMuted;
+}
+
+// ─────────────────────────────────────────────────────────────
 // Event listeners
 // ─────────────────────────────────────────────────────────────
 

@@ -71,6 +71,60 @@ export default function LogoConfigModal({
           className="mb-4 w-full"
         />
 
+        <div className="mb-3 grid grid-cols-2 gap-3">
+          <div>
+            <label className="mb-1 block text-xs text-neutral-500">
+              Animation
+            </label>
+            <select
+              className="w-full rounded-md border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-sm text-neutral-100"
+              value={logo.animation}
+              onChange={(e) =>
+                setLogo({ animation: e.target.value as typeof logo.animation })
+              }
+            >
+              <option value="none">None</option>
+              <option value="spin">Spin</option>
+              <option value="pulse">Pulse</option>
+              <option value="bounce">Bounce</option>
+            </select>
+          </div>
+          {logo.animation === "spin" && (
+            <div>
+              <label className="mb-1 block text-xs text-neutral-500">
+                Direction
+              </label>
+              <select
+                className="w-full rounded-md border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-sm text-neutral-100"
+                value={logo.direction}
+                onChange={(e) =>
+                  setLogo({ direction: e.target.value as "cw" | "ccw" })
+                }
+              >
+                <option value="cw">Clockwise</option>
+                <option value="ccw">Counter-clockwise</option>
+              </select>
+            </div>
+          )}
+        </div>
+
+        {logo.animation !== "none" && (
+          <div className="mb-4">
+            <label className="mb-1 block text-xs text-neutral-500">
+              Speed: {logo.speed}s per cycle
+            </label>
+            <input
+              type="range"
+              min={0.5}
+              max={10}
+              step={0.5}
+              value={logo.speed}
+              onChange={(e) => setLogo({ speed: Number(e.target.value) })}
+              className="w-full"
+            />
+          </div>
+        )}
+
         <label className="mb-1 block text-xs text-neutral-500">
           Position & size (drag on preview)
         </label>

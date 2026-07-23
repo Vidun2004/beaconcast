@@ -23,6 +23,13 @@ export interface RecordStats {
   outputBytes: number;
 }
 
+export interface Template {
+  id: string;
+  name: string;
+  createdAt: number;
+  scenes: unknown[];
+}
+
 export interface BeaconCastAPI {
   files: {
     getPath: (file: File) => string;
@@ -102,6 +109,12 @@ export interface BeaconCastAPI {
       sceneItemId: number,
       box: { xPct: number; yPct: number; wPct: number; hPct: number },
     ) => Promise<void>;
+    getInputVolume: (
+      inputName: string,
+    ) => Promise<{ inputVolumeMul: number; inputVolumeDb: number }>;
+    setInputVolume: (inputName: string, volumeDb: number) => Promise<void>;
+    toggleInputMute: (inputName: string) => Promise<boolean>;
+    getInputMute: (inputName: string) => Promise<boolean>;
   };
   settings: {
     getOBSConfig: () => Promise<{
@@ -138,6 +151,9 @@ export interface BeaconCastAPI {
         wPct: number;
         hPct: number;
         opacity: number;
+        animation: "none" | "spin" | "pulse" | "bounce";
+        speed: number; // seconds per cycle
+        direction: "cw" | "ccw";
       };
     }>;
     getURL: () => Promise<string>;
@@ -153,6 +169,12 @@ export interface BeaconCastAPI {
         program: string | null;
       }) => void,
     ) => void;
+  };
+  templates: {
+    list: () => Promise<Template[]>;
+    save: (name: string) => Promise<void>;
+    load: (templateId: string) => Promise<void>;
+    delete: (templateId: string) => Promise<void>;
   };
 }
 

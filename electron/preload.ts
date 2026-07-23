@@ -85,6 +85,14 @@ contextBridge.exposeInMainWorld("beaconcast", {
     ) => {
       ipcRenderer.on("obs:stats", (_e, data) => callback(data));
     },
+    getInputVolume: (inputName: string) =>
+      ipcRenderer.invoke("obs:getInputVolume", inputName),
+    setInputVolume: (inputName: string, volumeDb: number) =>
+      ipcRenderer.invoke("obs:setInputVolume", inputName, volumeDb),
+    toggleInputMute: (inputName: string) =>
+      ipcRenderer.invoke("obs:toggleInputMute", inputName),
+    getInputMute: (inputName: string) =>
+      ipcRenderer.invoke("obs:getInputMute", inputName),
   },
   settings: {
     getOBSConfig: () => ipcRenderer.invoke("settings:getOBSConfig"),
@@ -114,5 +122,13 @@ contextBridge.exposeInMainWorld("beaconcast", {
     ) => {
       ipcRenderer.on("preview:frame", (_e, data) => callback(data));
     },
+  },
+  templates: {
+    list: () => ipcRenderer.invoke("templates:list"),
+    save: (name: string) => ipcRenderer.invoke("templates:save", name),
+    load: (templateId: string) =>
+      ipcRenderer.invoke("templates:load", templateId),
+    delete: (templateId: string) =>
+      ipcRenderer.invoke("templates:delete", templateId),
   },
 });

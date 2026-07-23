@@ -6,6 +6,7 @@ import store from "./store";
 import * as overlayService from "./overlayServer";
 import * as previewStream from "./previewStream";
 import * as streamStatsLoop from "./streamStatsLoop";
+import * as templateService from "./templateService";
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -89,46 +90,6 @@ ipcMain.handle("obs:listSources", (_e, sceneName: string) =>
   obsService.listSources(sceneName),
 );
 
-app.whenReady().then(() => {
-  createWindow();
-  overlayService.startOverlayServer();
-
-  previewStream.startPreviewLoop((preview, program) => {
-    broadcastToAllWindows("preview:frame", { preview, program });
-  });
-
-  streamStatsLoop.startStatsLoop((stream, record) => {
-    broadcastToAllWindows("obs:stats", { stream, record });
-  });
-});
-
-app.on("window-all-closed", () => {
-  previewStream.stopPreviewLoop();
-  streamStatsLoop.stopStatsLoop();
-  if (process.platform !== "darwin") app.quit();
-});
-
-app.on("activate", () => {
-  if (BrowserWindow.getAllWindows().length === 0) createWindow();
-});
-
-ipcMain.handle("settings:getOBSConfig", () => store.get("obs"));
-ipcMain.handle(
-  "settings:setOBSConfig",
-  (_e, config: { host: string; port: number; password: string }) => {
-    store.set("obs", config);
-  },
-);
-
-ipcMain.handle("overlay:getState", () => overlayService.getState());
-ipcMain.handle("overlay:getURL", () => overlayService.getOverlayURL());
-ipcMain.handle("overlay:updateTicker", (_e, patch) =>
-  overlayService.updateTicker(patch),
-);
-ipcMain.handle("overlay:updateLowerThird", (_e, patch) =>
-  overlayService.updateLowerThird(patch),
-);
-
 ipcMain.handle("obs:createScene", (_e, sceneName: string) =>
   obsService.createScene(sceneName),
 );
@@ -190,6 +151,70 @@ ipcMain.handle(
   ) => obsService.setSceneItemBox(sceneName, sceneItemId, box),
 );
 
+ipcMain.handle("obs:startStream", () => obsService.startStream());
+ipcMain.handle("obs:stopStream", () => obsService.stopStream());
+ipcMain.handle("obs:startRecord", () => obsService.startRecord());
+ipcMain.handle("obs:stopRecord", () => obsService.stopRecord());
+ipcMain.handle("obs:pauseRecord", () => obsService.pauseRecord());
+ipcMain.handle("obs:resumeRecord", () => obsService.resumeRecord());
+
+ipcMain.handle("obs:getInputVolume", (_e, inputName: string) =>
+  obsService.getInputVolume(inputName),
+);
+ipcMain.handle(
+  "obs:setInputVolume",
+  (_e, inputName: string, volumeDb: number) =>
+    obsService.setInputVolume(inputName, volumeDb),
+);
+ipcMain.handle("obs:toggleInputMute", (_e, inputName: string) =>
+  obsService.toggleInputMute(inputName),
+);
+ipcMain.handle("obs:getInputMute", (_e, inputName: string) =>
+  obsService.getInputMute(inputName),
+);
+
+app.whenReady().then(() => {
+  createWindow();
+  overlayService.startOverlayServer();
+
+  previewStream.startPreviewLoop((preview, program) => {
+    broadcastToAllWindows("preview:frame", { preview, program });
+  });
+
+  streamStatsLoop.startStatsLoop((stream, record) => {
+    broadcastToAllWindows("obs:stats", { stream, record });
+  });
+});
+
+app.on("window-all-closed", () => {
+  previewStream.stopPreviewLoop();
+  streamStatsLoop.stopStatsLoop();
+  if (process.platform !== "darwin") app.quit();
+});
+
+app.on("activate", () => {
+  if (BrowserWindow.getAllWindows().length === 0) createWindow();
+});
+
+// Settings IPC
+ipcMain.handle("settings:getOBSConfig", () => store.get("obs"));
+ipcMain.handle(
+  "settings:setOBSConfig",
+  (_e, config: { host: string; port: number; password: string }) => {
+    store.set("obs", config);
+  },
+);
+
+// Overlay IPC
+ipcMain.handle("overlay:getState", () => overlayService.getState());
+ipcMain.handle("overlay:getURL", () => overlayService.getOverlayURL());
+ipcMain.handle("overlay:updateTicker", (_e, patch) =>
+  overlayService.updateTicker(patch),
+);
+ipcMain.handle("overlay:updateLowerThird", (_e, patch) =>
+  overlayService.updateLowerThird(patch),
+);
+
 ipcMain.handle("overlay:updateLogo", (_e, patch) =>
   overlayService.updateLogo(patch),
 );
@@ -197,9 +222,14 @@ ipcMain.handle("overlay:uploadLogo", (_e, filePath: string) =>
   overlayService.uploadLogo(filePath),
 );
 
-ipcMain.handle("obs:startStream", () => obsService.startStream());
-ipcMain.handle("obs:stopStream", () => obsService.stopStream());
-ipcMain.handle("obs:startRecord", () => obsService.startRecord());
-ipcMain.handle("obs:stopRecord", () => obsService.stopRecord());
-ipcMain.handle("obs:pauseRecord", () => obsService.pauseRecord());
-ipcMain.handle("obs:resumeRecord", () => obsService.resumeRecord());
+// Template IPC
+ipcMain.handle("templates:list", () => templateService.listTemplates());
+ipcMain.handle("templates:save", (_e, name: string) =>
+  templateService.saveCurrentAsTemplate(name),
+);
+ipcMain.handle("templates:load", (_e, templateId: string) =>
+  templateService.loadTemplate(templateId),
+);
+ipcMain.handle("templates:delete", (_e, templateId: string) =>
+  templateService.deleteTemplate(templateId),
+);

@@ -30,6 +30,9 @@ export interface OverlayState {
     wPct: number;
     hPct: number;
     opacity: number;
+    animation: "none" | "spin" | "pulse" | "bounce";
+    speed: number; // seconds per cycle
+    direction: "cw" | "ccw";
   };
 }
 
@@ -55,6 +58,9 @@ let state: OverlayState = {
     wPct: 0.12,
     hPct: 0.12,
     opacity: 1,
+    animation: "none",
+    speed: 3,
+    direction: "cw",
   },
 };
 

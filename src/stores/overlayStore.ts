@@ -25,6 +25,9 @@ interface LogoState {
   wPct: number;
   hPct: number;
   opacity: number;
+  animation: "none" | "spin" | "pulse" | "bounce";
+  speed: number;
+  direction: "cw" | "ccw";
 }
 
 interface OverlayStoreState {
@@ -65,6 +68,9 @@ export const useOverlayStore = create<OverlayStoreState>((set, get) => ({
     wPct: 0.12,
     hPct: 0.12,
     opacity: 1,
+    animation: "none",
+    speed: 3,
+    direction: "cw",
   },
   overlayURL: "",
 
