@@ -42,6 +42,14 @@ async function attemptConnect(): Promise<{ ok: boolean; error?: string }> {
   setStatus("connecting");
   try {
     await obs.connect(`ws://${host}:${port}`, password || undefined);
+
+    try {
+      await obs.call("SetStudioModeEnabled", { studioModeEnabled: true });
+    } catch {
+      // Non-fatal — some OBS setups may restrict this; Preview/Program
+      // switching will still fail until Studio Mode is enabled manually in OBS.
+    }
+
     setStatus("connected");
     await primeSceneCache();
     return { ok: true };
@@ -109,6 +117,13 @@ export function onSceneListChange(callback: () => void) {
 // ─────────────────────────────────────────────────────────────
 // Scenes
 // ─────────────────────────────────────────────────────────────
+
+export async function removeScene(sceneName: string) {
+  await obs.call("RemoveScene", { sceneName });
+}
+export async function setProgramScene(sceneName: string) {
+  await obs.call("SetCurrentProgramScene", { sceneName });
+}
 
 export async function createScene(sceneName: string) {
   await obs.call("CreateScene", { sceneName });

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useAudioStore } from "../stores/audioStore";
+import { useCameraStore } from "../stores/cameraStore";
 
 export default function AudioMixerPanel({
   sceneName,
@@ -9,6 +10,7 @@ export default function AudioMixerPanel({
   onAddDevice: () => void;
 }) {
   const { sources, loadFor, setVolume, toggleMute } = useAudioStore();
+  const deleteSource = useCameraStore((s) => s.deleteSource);
 
   useEffect(() => {
     // Re-scan is triggered externally when the scene's source list changes;
@@ -62,6 +64,16 @@ export default function AudioMixerPanel({
               <span className="w-14 shrink-0 text-right text-xs text-neutral-500">
                 {s.volumeDb.toFixed(1)} dB
               </span>
+              <button
+                onClick={() => {
+                  if (window.confirm(`Delete audio device "${s.sourceName}"?`))
+                    deleteSource(s.sourceName, sceneName);
+                }}
+                className="shrink-0 text-xs text-neutral-600 hover:text-red-400"
+                title="Delete"
+              >
+                ✕
+              </button>
             </div>
           ))}
         </div>

@@ -70,6 +70,7 @@ export interface BeaconCastAPI {
     onStatusChange: (callback: (status: string) => void) => void;
     onScenesChanged: (callback: () => void) => void;
     createScene: (sceneName: string) => Promise<void>;
+    removeScene: (sceneName: string) => Promise<void>;
     setActiveSource: (sceneName: string, sceneItemId: number) => Promise<void>;
     captureSource: (sourceName: string) => Promise<string | null>;
     listInputKinds: () => Promise<string[]>;
@@ -174,6 +175,7 @@ export interface BeaconCastAPI {
     list: () => Promise<Template[]>;
     save: (name: string) => Promise<void>;
     load: (templateId: string) => Promise<void>;
+    loadClearExisting: (templateId: string) => Promise<void>;
     delete: (templateId: string) => Promise<void>;
   };
 }

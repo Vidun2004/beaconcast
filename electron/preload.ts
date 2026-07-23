@@ -39,6 +39,8 @@ contextBridge.exposeInMainWorld("beaconcast", {
     },
     createScene: (sceneName: string) =>
       ipcRenderer.invoke("obs:createScene", sceneName),
+    removeScene: (sceneName: string) =>
+      ipcRenderer.invoke("obs:removeScene", sceneName),
     listInputKinds: () => ipcRenderer.invoke("obs:listInputKinds"),
     createSource: (
       sceneName: string,
@@ -128,6 +130,8 @@ contextBridge.exposeInMainWorld("beaconcast", {
     save: (name: string) => ipcRenderer.invoke("templates:save", name),
     load: (templateId: string) =>
       ipcRenderer.invoke("templates:load", templateId),
+    loadClearExisting: (templateId: string) =>
+      ipcRenderer.invoke("templates:loadClearExisting", templateId),
     delete: (templateId: string) =>
       ipcRenderer.invoke("templates:delete", templateId),
   },

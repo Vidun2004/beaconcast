@@ -57,6 +57,41 @@ export async function saveCurrentAsTemplate(name: string): Promise<void> {
   store.set("templates", templates);
 }
 
+export async function loadTemplateClearExisting(
+  templateId: string,
+): Promise<void> {
+  const templates = store.get("templates");
+  const template = templates.find((t) => t.id === templateId);
+  if (!template) throw new Error("Template not found");
+
+  const existingScenes = await obsService.listScenes();
+  const tempSceneName = "__BeaconCastTemp__";
+
+  try {
+    await obsService.createScene(tempSceneName);
+  } catch {
+    // may already exist from a previously interrupted run — fine
+  }
+  await obsService.setProgramScene(tempSceneName);
+
+  for (const scene of existingScenes) {
+    if (scene.sceneName === tempSceneName) continue;
+    try {
+      await obsService.removeScene(scene.sceneName);
+    } catch {
+      // keep clearing the rest even if one scene fails to delete
+    }
+  }
+
+  await loadTemplate(templateId);
+
+  try {
+    await obsService.removeScene(tempSceneName);
+  } catch {
+    // non-fatal — worst case an extra empty scene remains
+  }
+}
+
 export async function loadTemplate(templateId: string): Promise<void> {
   const templates = store.get("templates");
   const template = templates.find((t) => t.id === templateId);

@@ -11,6 +11,7 @@ import NewSceneModal from "../components/NewSceneModal";
 import AddSourceModal from "../components/AddSourceModal";
 import TickerConfigModal from "../components/TickerConfigModal";
 import LogoConfigModal from "../components/LogoConfigModal";
+import TemplatesModal from "../components/TemplatesModal";
 import { useSourceCreationStore } from "../stores/sourceCreationStore";
 import StreamRecordPanel from "@/components/StreamRecordPanel";
 import AudioMixerPanel from "../components/AudioMixerPanel";
@@ -39,9 +40,10 @@ export default function PreviewProgram({
     refreshScenes,
     setPreview,
     take,
+    deleteScene,
   } = useOBSStore();
+  const { sources, setActive, deleteSource } = useCameraStore();
   const { previewFrame, programFrame } = usePreviewFrameStore();
-  const { sources, setActive } = useCameraStore();
 
   const [previewingSource, setPreviewingSource] = useState<OBSSource | null>(
     null,
@@ -50,6 +52,7 @@ export default function PreviewProgram({
   const [showAddSource, setShowAddSource] = useState(false);
   const [showTickerConfig, setShowTickerConfig] = useState(false);
   const [showLogoConfig, setShowLogoConfig] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(false);
 
   const {
     ticker,
@@ -160,6 +163,12 @@ export default function PreviewProgram({
             Refresh
           </button>
           <button
+            onClick={() => setShowTemplates(true)}
+            className="text-xs text-neutral-400 transition hover:text-neutral-100"
+          >
+            Templates
+          </button>
+          <button
             onClick={onOpenSettings}
             className="text-xs text-neutral-400 transition hover:text-neutral-100"
           >
@@ -266,20 +275,37 @@ export default function PreviewProgram({
                 No scenes yet — create one to get started
               </p>
             ) : (
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(110px,1fr))] gap-2">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2.5">
                 {scenes.map((scene) => (
-                  <button
-                    key={scene.sceneName}
-                    onClick={() => setPreview(scene.sceneName)}
-                    className={`truncate rounded-lg border px-3 py-2 text-left text-xs font-medium transition ${
-                      previewScene === scene.sceneName
-                        ? "border-yellow-500 bg-yellow-500/10 text-yellow-100"
-                        : "border-neutral-800 bg-neutral-900 text-neutral-300 hover:border-neutral-600 hover:bg-neutral-850"
-                    }`}
-                    title={scene.sceneName}
-                  >
-                    {scene.sceneName}
-                  </button>
+                  <div key={scene.sceneName} className="group relative">
+                    <button
+                      onClick={() => setPreview(scene.sceneName)}
+                      className={`w-full truncate rounded-lg border px-4 py-3 text-left text-sm font-medium transition ${
+                        previewScene === scene.sceneName
+                          ? "border-yellow-500 bg-yellow-500/10 text-yellow-100"
+                          : "border-neutral-800 bg-neutral-900 text-neutral-300 hover:border-neutral-600 hover:bg-neutral-800/70"
+                      }`}
+                      title={scene.sceneName}
+                    >
+                      {scene.sceneName}
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (
+                          window.confirm(
+                            `Delete scene "${scene.sceneName}"? This cannot be undone.`,
+                          )
+                        ) {
+                          deleteScene(scene.sceneName);
+                        }
+                      }}
+                      className="absolute -right-1.5 -top-1.5 hidden h-5 w-5 items-center justify-center rounded-full bg-red-600 text-xs text-white group-hover:flex hover:bg-red-500"
+                      title="Delete scene"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 ))}
               </div>
             )}
@@ -350,21 +376,39 @@ export default function PreviewProgram({
                 No sources in this scene yet
               </p>
             ) : (
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(100px,1fr))] gap-1.5">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-2">
                 {sources.map((s) => (
-                  <button
-                    key={s.sourceName}
-                    onClick={() => setPreviewingSource(s)}
-                    className={`truncate rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
-                      s.sceneItemEnabled
-                        ? "border-red-600 bg-red-600/10 text-red-400"
-                        : "border-neutral-700 bg-neutral-900 text-neutral-300 hover:border-neutral-500"
-                    }`}
-                    title={s.sourceName}
-                  >
-                    {s.sceneItemEnabled && "● "}
-                    {s.sourceName}
-                  </button>
+                  <div key={s.sourceName} className="group relative">
+                    <button
+                      onClick={() => setPreviewingSource(s)}
+                      className={`w-full truncate rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                        s.sceneItemEnabled
+                          ? "border-red-600 bg-red-600/10 text-red-400"
+                          : "border-neutral-700 bg-neutral-900 text-neutral-300 hover:border-neutral-500"
+                      }`}
+                      title={s.sourceName}
+                    >
+                      {s.sceneItemEnabled && "● "}
+                      {s.sourceName}
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (
+                          previewScene &&
+                          window.confirm(
+                            `Delete source "${s.sourceName}"? This cannot be undone.`,
+                          )
+                        ) {
+                          deleteSource(s.sourceName, previewScene);
+                        }
+                      }}
+                      className="absolute -right-1.5 -top-1.5 hidden h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[10px] text-white group-hover:flex hover:bg-red-500"
+                      title="Delete source"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 ))}
               </div>
             )}
@@ -424,6 +468,9 @@ export default function PreviewProgram({
           onClose={() => setShowLogoConfig(false)}
           previewFrame={programFrame ?? previewFrame}
         />
+      )}
+      {showTemplates && (
+        <TemplatesModal onClose={() => setShowTemplates(false)} />
       )}
     </div>
   );

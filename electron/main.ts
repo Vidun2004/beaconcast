@@ -93,6 +93,13 @@ ipcMain.handle("obs:listSources", (_e, sceneName: string) =>
 ipcMain.handle("obs:createScene", (_e, sceneName: string) =>
   obsService.createScene(sceneName),
 );
+
+ipcMain.handle("obs:removeScene", (_e, sceneName: string) =>
+  obsService.removeScene(sceneName),
+);
+ipcMain.handle("templates:loadClearExisting", (_e, templateId: string) =>
+  templateService.loadTemplateClearExisting(templateId),
+);
 ipcMain.handle("obs:listInputKinds", () => obsService.listInputKinds());
 ipcMain.handle(
   "obs:createSource",

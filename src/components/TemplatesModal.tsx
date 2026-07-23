@@ -14,6 +14,27 @@ export default function TemplatesModal({ onClose }: { onClose: () => void }) {
     setTemplates(await window.beaconcast.templates.list());
   };
 
+  const handleLoadClear = async (id: string) => {
+    if (
+      !window.confirm(
+        "This will DELETE all current scenes and sources, then load the template. This cannot be undone. Continue?",
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await window.beaconcast.templates.loadClearExisting(id);
+      await refreshScenes();
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load template");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   useEffect(() => {
     load();
   }, []);
@@ -106,19 +127,28 @@ export default function TemplatesModal({ onClose }: { onClose: () => void }) {
                   </p>
                 </div>
                 <div className="flex gap-2">
-                  <button
-                    onClick={() => handleLoad(t.id)}
-                    disabled={busy}
-                    className="rounded bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-900 hover:bg-white disabled:opacity-40"
-                  >
-                    Load
-                  </button>
-                  <button
-                    onClick={() => handleDelete(t.id)}
-                    className="rounded border border-neutral-700 px-3 py-1 text-xs text-neutral-400 hover:bg-neutral-800"
-                  >
-                    Delete
-                  </button>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => handleLoad(t.id)}
+                      disabled={busy}
+                      className="rounded bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-900 hover:bg-white disabled:opacity-40"
+                    >
+                      Load
+                    </button>
+                    <button
+                      onClick={() => handleLoadClear(t.id)}
+                      disabled={busy}
+                      className="rounded bg-amber-700 px-3 py-1 text-xs font-medium text-white hover:bg-amber-600 disabled:opacity-40"
+                    >
+                      Load & Clear
+                    </button>
+                    <button
+                      onClick={() => handleDelete(t.id)}
+                      className="rounded border border-neutral-700 px-3 py-1 text-xs text-neutral-400 hover:bg-neutral-800"
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}

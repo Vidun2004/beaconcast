@@ -32,8 +32,13 @@ export const useSourceCreationStore = create<SourceCreationState>((set) => ({
   inputKinds: [],
 
   loadKinds: async () => {
-    const inputKinds = await window.beaconcast.obs.listInputKinds();
-    set({ inputKinds });
+    try {
+      const inputKinds = await window.beaconcast.obs.listInputKinds();
+      set({ inputKinds });
+    } catch {
+      // OBS may not be connected yet at app startup — AddSourceModal
+      // re-fetches this itself when actually opened, so this is safe to ignore here.
+    }
   },
 
   createCameraSource: async (sceneName, sourceName, cameraKind) => {

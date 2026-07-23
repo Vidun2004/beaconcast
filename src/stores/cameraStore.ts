@@ -6,6 +6,7 @@ interface CameraState {
   lastError: string | null;
   loadForScene: (sceneName: string) => Promise<void>;
   setActive: (sceneName: string, sceneItemId: number) => Promise<void>;
+  deleteSource: (sourceName: string, sceneName: string) => Promise<void>;
 }
 
 export const useCameraStore = create<CameraState>((set, get) => ({
@@ -38,6 +39,18 @@ export const useCameraStore = create<CameraState>((set, get) => ({
       set({
         lastError:
           err instanceof Error ? err.message : "Failed to switch camera",
+      });
+    }
+  },
+
+  deleteSource: async (sourceName: string, sceneName: string) => {
+    try {
+      await window.beaconcast.obs.removeInput(sourceName);
+      await get().loadForScene(sceneName);
+    } catch (err) {
+      set({
+        lastError:
+          err instanceof Error ? err.message : "Failed to delete source",
       });
     }
   },

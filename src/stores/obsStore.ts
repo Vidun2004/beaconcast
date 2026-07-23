@@ -14,6 +14,7 @@ interface OBSState {
   take: () => Promise<void>;
   initStatusListener: () => void;
   createScene: (sceneName: string) => Promise<void>;
+  deleteScene: (sceneName: string) => Promise<void>;
 }
 
 export const useOBSStore = create<OBSState>((set, get) => ({
@@ -93,6 +94,18 @@ export const useOBSStore = create<OBSState>((set, get) => ({
       set({
         lastError:
           err instanceof Error ? err.message : "Failed to create scene",
+      });
+    }
+  },
+
+  deleteScene: async (sceneName: string) => {
+    try {
+      await window.beaconcast.obs.removeScene(sceneName);
+      await get().refreshScenes();
+    } catch (err) {
+      set({
+        lastError:
+          err instanceof Error ? err.message : "Failed to delete scene",
       });
     }
   },

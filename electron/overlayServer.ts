@@ -66,6 +66,13 @@ let state: OverlayState = {
 };
 
 export function startOverlayServer() {
+  const persisted = store.get("overlay");
+  state = {
+    ticker: { ...state.ticker, ...persisted.ticker },
+    lowerThird: { ...state.lowerThird, ...persisted.lowerThird },
+    logo: { ...state.logo, ...persisted.logo },
+  };
+
   const app = express();
   app.use(express.static(path.join(__dirname, "../overlay")));
 
@@ -97,19 +104,6 @@ export function getOverlayURL() {
   return `http://127.0.0.1:${PORT}/overlay.html`;
 }
 
-export function updateTicker(patch: Partial<OverlayState["ticker"]>) {
-  state = { ...state, ticker: { ...state.ticker, ...patch } };
-  broadcast();
-}
-export function updateLowerThird(patch: Partial<OverlayState["lowerThird"]>) {
-  state = { ...state, lowerThird: { ...state.lowerThird, ...patch } };
-  broadcast();
-}
-export function updateLogo(patch: Partial<OverlayState["logo"]>) {
-  state = { ...state, logo: { ...state.logo, ...patch } };
-  broadcast();
-}
-
 export function uploadLogo(sourceFilePath: string): string {
   const uploadsDir = path.join(__dirname, "../overlay/uploads");
   fs.mkdirSync(uploadsDir, { recursive: true });
@@ -117,4 +111,20 @@ export function uploadLogo(sourceFilePath: string): string {
   const filename = `logo-${Date.now()}${ext}`;
   fs.copyFileSync(sourceFilePath, path.join(uploadsDir, filename));
   return `/uploads/${filename}`;
+}
+
+export function updateTicker(patch: Partial<OverlayState["ticker"]>) {
+  state = { ...state, ticker: { ...state.ticker, ...patch } };
+  store.set("overlay.ticker", state.ticker);
+  broadcast();
+}
+export function updateLowerThird(patch: Partial<OverlayState["lowerThird"]>) {
+  state = { ...state, lowerThird: { ...state.lowerThird, ...patch } };
+  store.set("overlay.lowerThird", state.lowerThird);
+  broadcast();
+}
+export function updateLogo(patch: Partial<OverlayState["logo"]>) {
+  state = { ...state, logo: { ...state.logo, ...patch } };
+  store.set("overlay.logo", state.logo);
+  broadcast();
 }
